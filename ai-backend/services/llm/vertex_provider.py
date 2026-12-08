@@ -21,6 +21,18 @@ class VertexProvider(LLMProvider):
         self._client = genai.Client(vertexai=True, project=project, location=location)
         self._model = os.environ.get("VERTEX_MODEL", DEFAULT_MODEL)
 
+    def _system_instruction(self, system: str, system_extra: str, *, reviewer: bool = False) -> str:
+        if system:
+            base = system
+        elif reviewer:
+            base = "You are DevMind, an expert AI code reviewer."
+        else:
+            base = "You are DevMind, an expert AI code reviewer and developer assistant."
+        extra = (system_extra or "").strip()
+        if extra:
+            return f"{base}\n\n{extra}"
+        return base
+
     def _to_contents(self, messages: list[dict]) -> list[types.Content]:
         contents: list[types.Content] = []
         for msg in messages:
@@ -35,10 +47,13 @@ class VertexProvider(LLMProvider):
         messages: list[dict],
         system: str = "",
         max_output_tokens: int = 2048,
+        *,
+        system_extra: str = "",
+        prompt_cache: Optional[bool] = None,
     ) -> AsyncGenerator[str, None]:
+        del prompt_cache  # Vertex Cached Content API not wired yet
         config = types.GenerateContentConfig(
-            system_instruction=system
-            or "You are DevMind, an expert AI code reviewer and developer assistant.",
+            system_instruction=self._system_instruction(system, system_extra),
             max_output_tokens=max_output_tokens,
         )
         stream = await self._client.aio.models.generate_content_stream(
@@ -55,9 +70,15 @@ class VertexProvider(LLMProvider):
         messages: list[dict],
         system: str = "",
         max_output_tokens: int = 4096,
+        *,
+        system_extra: str = "",
+        prompt_cache: Optional[bool] = None,
     ) -> str:
+        del prompt_cache
         config = types.GenerateContentConfig(
-            system_instruction=system or "You are DevMind, an expert AI code reviewer.",
+            system_instruction=self._system_instruction(
+                system, system_extra, reviewer=True
+            ),
             max_output_tokens=max_output_tokens,
             temperature=0.2,
         )

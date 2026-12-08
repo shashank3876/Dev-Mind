@@ -71,6 +71,7 @@ Key details:
 1. The Express api-server acts as an **auth and persistence layer** — it checks usage quotas, loads/saves conversation history, and proxies the SSE stream from FastAPI.
 2. RAG search runs before LLM streaming. If Qdrant is unavailable, the chat route logs a warning and continues without context (non-blocking failure).
 3. Retrieved sources are emitted as an SSE meta token (`[SOURCES:...]`) so the frontend can show citations without polluting the message body.
+4. **Prompt caching** (API cousin of model KV cache) — Claude sends `cache_control` breakpoints on the stable system prompt and prior conversation turns; OpenAI relies on automatic prefix caching (plus `prompt_cache_key` when the SDK supports it). Dynamic RAG context goes in an uncached `system_extra` block so it does not bust the cache. Toggle with `PROMPT_CACHE_ENABLED` (default `true`). Real attention KV tensors stay on the provider GPU; Gemini/Vertex Cached Content is not wired yet.
 
 ## Hybrid RAG retrieval
 

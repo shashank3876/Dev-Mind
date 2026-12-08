@@ -71,11 +71,11 @@ async def chat(req: ChatRequest):
         except Exception as e:
             logger.warning("DNA RAG search failed, continuing: %s", e)
 
+    system = BASE_SYSTEM
+    system_extra = ""
     if rag_results:
         context = "\n---\n".join(hit["text"] for hit in rag_results if hit.get("text"))
-        system = f"{BASE_SYSTEM}\n\nRelevant context:\n{context}"
-    else:
-        system = BASE_SYSTEM
+        system_extra = f"Relevant context:\n{context}"
 
     context_count = len(rag_results)
     sources_json = json.dumps(
@@ -94,7 +94,9 @@ async def chat(req: ChatRequest):
             yield format_sse(f"[CONTEXT:{context_count}]")
             yield format_sse(f"[SOURCES:{sources_json}]")
         full_reply = []
-        async for token in llm.stream_response(history, system=system):
+        async for token in llm.stream_response(
+            history, system=system, system_extra=system_extra
+        ):
             full_reply.append(token)
             yield format_sse(token)
         if persist_sqlite:

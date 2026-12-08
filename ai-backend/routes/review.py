@@ -65,12 +65,14 @@ async def review_ask(req: ReviewAskRequest):
     elif req.pr_url:
         pr_label = f"PR URL: {req.pr_url}\n"
 
-    system = f"{REVIEW_QA_SYSTEM}\n\n{pr_label}Stored review:\n{review[:40000]}"
+    system_extra = f"{pr_label}Stored review:\n{review[:40000]}"
     history = [{"role": item.role, "content": item.content} for item in (req.history or [])]
     history.append({"role": "user", "content": question})
 
     async def event_stream():
-        async for token in llm.stream_response(history, system=system):
+        async for token in llm.stream_response(
+            history, system=REVIEW_QA_SYSTEM, system_extra=system_extra
+        ):
             yield format_sse(token)
         yield format_sse("[DONE]")
 

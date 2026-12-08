@@ -28,7 +28,8 @@ cd artifacts/api-server && pnpm run dev
 cd ai-backend && source .venv/bin/activate
 uvicorn main:app --reload --port 8001
 # Frontend (proxies /api → api-server)
-cd artifacts/frontend && pnpm dev
+nvm use 22
+cd artifacts/frontend && PORT=5173 BASE_PATH=/ VITE_API_URL=http://localhost:8001 pnpm dev
 # Optional: GitHub webhooks + worker (INTERNAL_API_SECRET links PR reviews to Activity)
 go run main.go
 cd ai-backend && source .venv/bin/activate && python worker.py
